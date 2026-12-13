@@ -63,8 +63,17 @@ def compute_iqr_bounds(X, k=1.5):
     upper = np.where(np.isnan(upper), np.inf, upper)
     return lower, upper
 
-# Step 3 - clip_columns (not yet solved)
-# TODO: implement
+# Step 3 - clip_columns
+def clip_columns(X, lower, upper):
+    # TODO: Clip every entry of a feature matrix to per-column lower/upper bounds.
+    F = X.shape[1]
+    lower = np.broadcast_to(np.asarray(lower, dtype=float), (F,))
+    upper = np.broadcast_to(np.asarray(upper, dtype=float), (F,))
+    if np.any(lower > upper):
+        raise ValueError("lower must be <= upper for every column")
+
+    out = np.clip(X, lower, upper)            # broadcasts (F,) bounds across rows
+    return out
 
 # Step 4 - make_ratio_feature (not yet solved)
 # TODO: implement
