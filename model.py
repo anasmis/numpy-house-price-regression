@@ -28,8 +28,40 @@ def impute_nan_with_mean(X):
     return X
     # TODO: Replace every NaN with that column's nan-aware mean...
 
-# Step 2 - compute_iqr_bounds (not yet solved)
-# TODO: implement
+# Step 2 - compute_iqr_bounds
+import numpy as np
+
+
+def compute_iqr_bounds(X, k=1.5):
+    """Per-column clip bounds from the IQR (Tukey fence) rule.
+
+    lower = Q1 - k * IQR,  upper = Q3 + k * IQR,  with IQR = Q3 - Q1.
+
+    Args:
+        X: (N, F) array-like of floats, may contain NaN (ignored in the quantiles).
+        k: fence multiplier (1.5 = standard outlier, 3.0 = "far out").
+
+    Returns:
+        (lower, upper): two (F,) float arrays. Columns with no finite data
+        get (-inf, +inf), so clipping leaves them unchanged.
+    """
+    X = np.asarray(X, dtype=float)
+    if X.ndim == 1:
+        X = X[:, None]
+
+    with np.errstate(all="ignore"):
+        valid = ~np.all(np.isnan(X), axis=0)            # skip all-NaN columns (avoids warnings)
+        q1 = np.full(X.shape[1], np.nan)
+        q3 = np.full(X.shape[1], np.nan)
+        if valid.any():
+            q1[valid], q3[valid] = np.nanpercentile(X[:, valid], [25, 75], axis=0)
+
+    iqr = q3 - q1
+    lower = q1 - k * iqr
+    upper = q3 + k * iqr
+    lower = np.where(np.isnan(lower), -np.inf, lower)
+    upper = np.where(np.isnan(upper), np.inf, upper)
+    return lower, upper
 
 # Step 3 - clip_columns (not yet solved)
 # TODO: implement
